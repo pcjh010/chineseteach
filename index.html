@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>馥郁   潔心之國中國文教學互動網頁</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8f6f0;
+            background-image: radial-gradient(#e5e0d5 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .serif-title {
+            font-family: 'Noto Serif TC', serif;
+        }
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px -8px rgba(45, 55, 72, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-stone-800">
+
+    <!-- 頁首區塊 -->
+    <header class="bg-emerald-900 text-amber-50 shadow-md border-b-4 border-amber-600">
+        <div class="max-w-6xl mx-auto px-4 py-8 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="text-center sm:text-left">
+                <div class="inline-block px-3 py-1 mb-2 text-xs font-medium tracking-wider text-emerald-900 bg-amber-300 rounded-full">
+                    互動教學資源入口網
+                </div>
+                <h1 class="serif-title text-3xl sm:text-4xl font-bold tracking-wide text-white">
+                    馥郁   潔心之國中國文教學互動網頁
+                </h1>
+                <p class="mt-2 text-emerald-100 text-sm sm:text-base">
+                    即時同步雲端資料庫，整合各課互動遊戲、測驗與補充教材
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="loadSheetData()" id="refreshBtn" class="flex items-center gap-2 bg-emerald-800 hover:bg-emerald-700 text-amber-100 px-4 py-2 rounded-lg border border-emerald-600 transition text-sm font-medium shadow-sm">
+                    <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    重新整理資料
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 搜尋與篩選列 -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full mt-8">
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="relative w-full sm:w-96">
+                <input type="text" id="searchInput" placeholder="搜尋課文或互動資源名稱..." 
+                    class="w-full pl-10 pr-4 py-2 bg-stone-50 border border-stone-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:border-transparent text-sm">
+                <svg class="w-5 h-5 text-stone-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </div>
+            <div class="text-xs text-stone-500 flex items-center gap-2">
+                <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="statusText">正在連線至 Google 試算表...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要內容卡片區 -->
+    <main class="flex-grow max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-8">
+        <!-- 載入中提示 -->
+        <div id="loadingState" class="text-center py-16">
+            <div class="inline-block animate-spin rounded-full h-10 w-10 border-4 border-emerald-800 border-t-transparent mb-4"></div>
+            <p class="text-stone-600 font-medium">正在讀取教學資源清單，請稍候...</p>
+        </div>
+
+        <!-- 錯誤訊息提示 -->
+        <div id="errorState" class="hidden bg-red-50 border-l-4 border-red-500 p-6 rounded-r-xl shadow-sm my-4">
+            <div class="flex items-start gap-3">
+                <svg class="w-6 h-6 text-red-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                    <h3 class="text-red-800 font-bold text-base">無法讀取 Google 試算表資料</h3>
+                    <p id="errorMessage" class="text-red-700 text-sm mt-1">請確認試算表權限已設定為「知道連結的人均可檢視」。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 資源卡片網格 -->
+        <div id="cardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 hidden"></div>
+
+        <!-- 無搜尋結果提示 -->
+        <div id="emptyState" class="hidden text-center py-16 bg-white rounded-xl border border-stone-200">
+            <p class="text-stone-500 text-lg">找不到符合關鍵字的教學資源</p>
+            <button onclick="document.getElementById('searchInput').value=''; renderCards(allItems);" class="mt-3 text-emerald-700 hover:underline text-sm font-medium">
+                顯示全部資源
+            </button>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-stone-800 text-stone-400 py-6 text-center text-xs mt-auto">
+        <p>馥郁   潔心之國中國文教學互動網頁 © 2026 | 資料即時同步自 Google Sheets</p>
+    </footer>
+
+    <script>
+        // Google 試算表設定
+        const SHEET_ID = '1yXEzz69EaNiq-OtwXPGJr6BBD8vewbeyzzaiLnv9LZQ';
+        const GID = '0';
+        let allItems = [];
+
+        // 使用 JSONP 繞過 CORS 限制抓取 Google Visualization API
+        function loadSheetData() {
+            const loadingState = document.getElementById('loadingState');
+            const errorState = document.getElementById('errorState');
+            const cardsGrid = document.getElementById('cardsGrid');
+            const statusText = document.getElementById('statusText');
+            const refreshIcon = document.getElementById('refreshIcon');
+
+            loadingState.classList.remove('hidden');
+            errorState.classList.add('hidden');
+            cardsGrid.classList.add('hidden');
+            refreshIcon.classList.add('animate-spin');
+            statusText.textContent = '正在同步最新資料...';
+
+            // 移除舊的 JSONP script 標籤
+            const oldScript = document.getElementById('gsheet-jsonp');
+            if (oldScript) oldScript.remove();
+
+            // 設定逾時檢查
+            const timeoutId = setTimeout(() => {
+                loadingState.classList.add('hidden');
+                errorState.classList.remove('hidden');
+                refreshIcon.classList.remove('animate-spin');
+                statusText.textContent = '連線逾時';
+                document.getElementById('errorMessage').textContent = '連線逾時，請確認網路狀態，並檢查試算表是否已開啟「知道連結的人均可檢視」。';
+            }, 10000);
+
+            // 定義全域回呼函式
+            window.handleGSheetResponse = function(response) {
+                clearTimeout(timeoutId);
+                refreshIcon.classList.remove('animate-spin');
+                loadingState.classList.add('hidden');
+
+                if (!response || response.status === 'error') {
+                    errorState.classList.remove('hidden');
+                    statusText.textContent = '資料讀取失敗';
+                    return;
+                }
+
+                try {
+                    const rows = response.table.rows;
+                    const parsedItems = [];
+
+                    rows.forEach((row) => {
+                        if (!row.c) return;
+                        const nameCell = row.c[0];
+                        const urlCell = row.c[1];
+
+                        const name = nameCell && nameCell.v ? String(nameCell.v).trim() : '';
+                        const url = urlCell && urlCell.v ? String(urlCell.v).trim() : '';
+
+                        // 過濾標題列與無效網址
+                        if (name && url && (url.startsWith('http://') || url.startsWith('https://'))) {
+                            parsedItems.push({ name, url });
+                        }
+                    });
+
+                    allItems = parsedItems;
+                    renderCards(allItems);
+                    
+                    const now = new Date();
+                    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                    statusText.textContent = `已同步 ${allItems.length} 筆資源 (更新時間 ${timeStr})`;
+                } catch (err) {
+                    errorState.classList.remove('hidden');
+                    statusText.textContent = '資料解析錯誤';
+                    document.getElementById('errorMessage').textContent = '解析試算表欄位時發生錯誤：' + err.message;
+                }
+            };
+
+            // 建立 script 標籤發送 JSONP 請求
+            const script = document.createElement('script');
+            script.id = 'gsheet-jsonp';
+            script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json;responseHandler:handleGSheetResponse&gid=${GID}&t=${Date.now()}`;
+            script.onerror = function() {
+                clearTimeout(timeoutId);
+                loadingState.classList.add('hidden');
+                errorState.classList.remove('hidden');
+                refreshIcon.classList.remove('animate-spin');
+                statusText.textContent = '連線失敗';
+            };
+            document.body.appendChild(script);
+        }
+
+        // 渲染卡片畫面
+        function renderCards(items) {
+            const cardsGrid = document.getElementById('cardsGrid');
+            const emptyState = document.getElementById('emptyState');
+            cardsGrid.innerHTML = '';
+
+            if (items.length === 0) {
+                cardsGrid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            cardsGrid.classList.remove('hidden');
+
+            items.forEach((item, index) => {
+                const card = document.createElement('a');
+                card.href = item.url;
+                card.target = '_blank';
+                card.rel = 'noopener noreferrer';
+                card.className = 'card-hover bg-white rounded-xl p-6 border border-stone-200 shadow-sm flex flex-col justify-between group relative overflow-hidden';
+
+                card.innerHTML = `
+                    <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-700 group-hover:bg-amber-500 transition-colors"></div>
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold px-2.5 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                互動資源 #${index + 1}
+                            </span>
+                            <svg class="w-5 h-5 text-stone-400 group-hover:text-emerald-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                            </svg>
+                        </div>
+                        <h2 class="serif-title text-xl font-bold text-stone-800 group-hover:text-emerald-900 transition-colors line-clamp-2">
+                            ${escapeHtml(item.name)}
+                        </h2>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
+                        <span class="truncate max-w-[200px]">${escapeHtml(item.url)}</span>
+                        <span class="font-medium text-emerald-700 group-hover:translate-x-1 transition-transform whitespace-nowrap">
+                            開啟網頁 →
+                        </span>
+                    </div>
+                `;
+                cardsGrid.appendChild(card);
+            });
+        }
+
+        // 防止 XSS 攻擊的字串跳脫函式
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // 即時搜尋監聽
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const keyword = e.target.value.toLowerCase().trim();
+            const filtered = allItems.filter(item => 
+                item.name.toLowerCase().includes(keyword) || 
+                item.url.toLowerCase().includes(keyword)
+            );
+            renderCards(filtered);
+        });
+
+        // 網頁載入時自動執行
+        window.addEventListener('DOMContentLoaded', loadSheetData);
+    </script>
+</body>
+</html>
